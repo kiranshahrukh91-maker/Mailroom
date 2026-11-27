@@ -4,8 +4,12 @@ Everything an AI coding agent needs to know before touching this project.
 
 ## What this project is
 
-**Mailroom** is a small project written in Python. What it will do is still undecided: the
-owner has not chosen yet, so agents must not assume a purpose.
+**Mailroom** is a small Python tool for a newsletter, built from an empty folder. It does
+three things:
+
+1. Counts subscribers.
+2. Checks an issue before it goes out.
+3. Sends the issue to a practice mail server.
 
 It is also a **learning project**. The owner is learning programming fundamentals by building
 it, following the book *The AI Agent Factory*, Chapter 13 "Programming Fundamentals":
