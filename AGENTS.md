@@ -55,6 +55,8 @@ later chapters: classes, `try` / `except`, f-strings, `with open(...)`,
 6. **No clever code.** Prefer the plain version over the short one. No one-line tricks.
 7. **Do not rewrite the learner's own code** unless asked. Suggest, explain, let them edit.
 8. When a lesson is finished, update the progress table above.
+9. **Never read today's date inside the logic. Pass the run date in.** Only the command line
+   may read today's date.
 
 ## PRIMM-AI+ (how we learn)
 

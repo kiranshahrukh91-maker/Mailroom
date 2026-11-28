@@ -1,4 +1,7 @@
+from datetime import date
+
 from mailroom import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
+from mailroom import count_joined_since, next_send_date
 
 
 def test_total_subscribers() -> None:
@@ -56,9 +59,44 @@ def test_output_is_string() -> None:
     assert actual == expected, "read_subscribers() must return a str"
 
 
+def test_joined_in_last_30_days() -> None:
+    # Output: what the function gives us
+    text: str = read_subscribers()
+    run_date: date = date.fromisoformat("2026-11-20")
+    actual: int = count_joined_since(text, run_date, 30)
+
+    # Expected behaviour: what we want (someone who joined on 2026-10-21 counts)
+    expected: int = 7
+
+    assert actual == expected, "expected " + str(expected) + " recent subscribers, got " + str(actual)
+
+
+def test_next_send_from_november() -> None:
+    # Output: what the function gives us
+    actual: date = next_send_date(date.fromisoformat("2026-11-20"))
+
+    # Expected behaviour: what we want
+    expected: date = date.fromisoformat("2026-12-07")
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_next_send_into_new_year() -> None:
+    # Output: what the function gives us
+    actual: date = next_send_date(date.fromisoformat("2026-12-07"))
+
+    # Expected behaviour: what we want
+    expected: date = date.fromisoformat("2027-01-04")
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
 test_total_subscribers()
 test_daily_drinkers()
 test_tea_curious()
 test_gift_buyers()
 test_output_is_string()
+test_joined_in_last_30_days()
+test_next_send_from_november()
+test_next_send_into_new_year()
 print("All tests passed")
