@@ -58,6 +58,8 @@ later chapters: classes, `try` / `except`, f-strings, `with open(...)`,
 8. When a lesson is finished, update the progress table above.
 9. **Never read today's date inside the logic. Pass the run date in.** Only the command line
    may read today's date.
+10. **When something breaks, show the learner the full error before changing anything.** Paste
+    the whole Traceback exactly as printed, then explain or fix.
 
 ## PRIMM-AI+ (how we learn)
 
