@@ -95,6 +95,7 @@ there until the learner answers.
 uv run python mailroom.py subscribers                              # all counts
 uv run python mailroom.py subscribers --since-days 30 --run-date 2026-11-20
 uv run python mailroom.py next-send --run-date 2026-11-20           # --run-date is optional
+uv run python mailroom.py check issues/issue-01.md                 # problems + exit 1, or OK + exit 0
 uv run pytest             # run the tests (add -v to see each test's name)
 uv run pyright            # type check (must report 0 errors)
 uv add <package>          # add a dependency (ask the learner first)
@@ -107,10 +108,14 @@ git status                # always look before committing
 MailRoom/
   AGENTS.md        this file
   main.py          an early script that prints the subscribers file
-  mailroom.py      the functions, and the command line (subscribers, next-send)
+  mailroom.py      the functions, and the command line (subscribers, next-send, check)
   test_mailroom.py the tests, one per behavior: uv run pytest
   Data/
     subscribers.csv  the subscriber list (header line, then one subscriber per line)
+  docs/
+    EMAIL-RULES.md   the rules every issue must follow
+  issues/
+    issue-01.md      the first newsletter issue
   pyproject.toml   project metadata, dev tools, Pyright config
   .python-version  pinned Python version
   uv.lock          locked dependency versions (committed)

@@ -3,7 +3,7 @@ from datetime import date
 
 from mailroom import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
 from mailroom import count_joined_since, next_send_date
-from mailroom import check_subject
+from mailroom import check_subject, check_issue
 
 
 def test_read_subscribers_returns_text() -> None:
@@ -158,3 +158,156 @@ def test_check_subject_flags_a_missing_subject_line() -> None:
     expected: list[str] = ["missing"]
 
     assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+# Whole-issue checks. The cases and their answers are the learner's: never change them to make a test pass.
+def test_check_issue_finds_no_problems_in_issue_01() -> None:
+    # Output: what the function gives us
+    file = open("issues/issue-01.md")
+    issue_text: str = file.read()
+    file.close()
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: no problems
+    expected: int = 0
+
+    assert len(actual) == expected, "expected no problems, got " + str(actual)
+
+
+def test_check_issue_flags_a_91_character_preview() -> None:
+    # Output: what the function gives us (the preview text is 91 characters)
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders. Founding members get the very first box free.\n"
+    issue_text += "\n"
+    issue_text += "Hi {{first_name}},\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: one problem
+    expected: int = 1
+
+    assert len(actual) == expected, "expected 1 problem, got " + str(actual)
+
+
+def test_check_issue_flags_a_missing_first_name() -> None:
+    # Output: what the function gives us (the greeting has no {{first_name}})
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders.\n"
+    issue_text += "\n"
+    issue_text += "Hi there,\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: one problem
+    expected: int = 1
+
+    assert len(actual) == expected, "expected 1 problem, got " + str(actual)
+
+
+def test_check_issue_flags_two_links_even_when_one_starts_http() -> None:
+    # Output: what the function gives us (two links, the second one starts http://)
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders.\n"
+    issue_text += "\n"
+    issue_text += "Hi {{first_name}},\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club)\n"
+    issue_text += "[Meet our blenders](http://kettlebird.example/blenders)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: one problem
+    expected: int = 1
+
+    assert len(actual) == expected, "expected 1 problem, got " + str(actual)
+
+
+def test_check_issue_flags_no_footer_and_no_greeting_as_two_problems() -> None:
+    # Output: what the function gives us (no "Hi {{first_name}}," line, no footer lines)
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders.\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: two problems
+    expected: int = 2
+
+    assert len(actual) == expected, "expected 2 problems, got " + str(actual)
+
+
+def test_check_issue_flags_a_footer_that_is_not_at_the_end() -> None:
+    # Output: what the function gives us (the footer is above the greeting, the issue ends with the sign-off)
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders.\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    issue_text += "\n"
+    issue_text += "Hi {{first_name}},\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: one problem
+    expected: int = 1
+
+    assert len(actual) == expected, "expected 1 problem, got " + str(actual)
+
+
+def test_check_issue_flags_two_links_on_the_same_line() -> None:
+    # Output: what the function gives us (two links, both on one line)
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box, chosen by our blenders.\n"
+    issue_text += "\n"
+    issue_text += "Hi {{first_name}},\n"
+    issue_text += "\n"
+    issue_text += "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "[Join The Steep Club](https://kettlebird.example/steep-club) or [Meet our blenders](https://kettlebird.example/blenders)\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_issue(issue_text)
+
+    # Expected behaviour: one problem
+    expected: int = 1
+
+    assert len(actual) == expected, "expected 1 problem, got " + str(actual)

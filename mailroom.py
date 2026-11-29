@@ -83,6 +83,78 @@ def check_subject(issue_text: str) -> list[str]:
     return []
 
 
+def check_preview(issue_text: str) -> list[str]:
+    lines: list[str] = issue_text.splitlines()
+
+    # Rule 2: the second line must be a "Preview:" line.
+    if len(lines) < 2:
+        return ["preview missing"]
+    second_line: str = lines[1]
+    if not second_line.startswith("Preview:"):
+        return ["preview missing"]
+
+    # The preview is what comes after "Preview:", without spaces around it.
+    preview: str = second_line.removeprefix("Preview:").strip()
+    if preview == "":
+        return ["preview empty"]
+    if len(preview) > 90:
+        return ["preview too long"]
+    return []
+
+
+def check_first_name(issue_text: str) -> list[str]:
+    # Rule 3: greet the reader with {{first_name}}.
+    if "{{first_name}}" in issue_text:
+        return []
+    return ["greeting has no {{first_name}}"]
+
+
+def check_link(issue_text: str) -> list[str]:
+    # Rule 4: exactly one link like [Button text](https://...).
+    # "](http" is in both https:// and http:// links, so both count.
+    # Cutting a line at every "](http" gives one more piece than it has links.
+    lines: list[str] = issue_text.splitlines()
+    link_count: int = 0
+    for line in lines:
+        pieces: list[str] = line.split("](http")
+        link_count += len(pieces) - 1
+
+    if link_count == 0:
+        return ["no link"]
+    if link_count > 1:
+        return ["more than one link"]
+    return []
+
+
+def check_footer(issue_text: str) -> list[str]:
+    # Rule 5: the issue must END with the two footer lines.
+    # Missing, or anywhere but the last two lines, is one problem.
+    lines: list[str] = issue_text.splitlines()
+    if len(lines) < 2:
+        return ["footer missing or not at the end"]
+
+    second_last_line: str = lines[len(lines) - 2]
+    last_line: str = lines[len(lines) - 1]
+    if second_last_line.startswith("You're getting this because") and "Unsubscribe: {{unsubscribe_url}}" in last_line:
+        return []
+    return ["footer missing or not at the end"]
+
+
+def check_issue(issue_text: str) -> list[str]:
+    # Run every rule and collect all their problems in one list.
+    problems: list[str] = []
+
+    # check_subject says only "missing", "empty" or "too long", so add which rule it is.
+    for problem in check_subject(issue_text):
+        problems = problems + ["subject " + problem]
+
+    problems = problems + check_preview(issue_text)
+    problems = problems + check_first_name(issue_text)
+    problems = problems + check_link(issue_text)
+    problems = problems + check_footer(issue_text)
+    return problems
+
+
 if __name__ == "__main__":
     word: str = sys.argv[1]
 
@@ -112,3 +184,17 @@ if __name__ == "__main__":
 
     if word == "next-send":
         print("Next send:", next_send_date(run_date))
+
+    if word == "check":
+        path: str = sys.argv[2]  # the issue file, e.g. issues/issue-01.md
+        file = open(path)
+        issue_text: str = file.read()
+        file.close()
+
+        problems: list[str] = check_issue(issue_text)
+        if len(problems) == 0:
+            print("OK")
+            sys.exit(0)  # 0 means "all good"
+        for problem in problems:
+            print(problem)
+        sys.exit(1)  # anything but 0 means "something is wrong"
