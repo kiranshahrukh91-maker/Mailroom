@@ -60,6 +60,8 @@ later chapters: classes, `try` / `except`, f-strings, `with open(...)`,
    may read today's date.
 10. **When something breaks, show the learner the full error before changing anything.** Paste
     the whole Traceback exactly as printed, then explain or fix.
+11. **The learner decides the test cases and their answers.** Never change an expected answer
+    to make a test pass. If an answer looks wrong, stop and tell the learner.
 
 ## PRIMM-AI+ (how we learn)
 

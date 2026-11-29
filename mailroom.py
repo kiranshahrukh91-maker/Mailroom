@@ -64,6 +64,25 @@ def next_send_date(run_date: date) -> date:
     return day
 
 
+def check_subject(issue_text: str) -> list[str]:
+    lines: list[str] = issue_text.splitlines()
+
+    # Rule 1: the issue must start with a "Subject:" line.
+    if len(lines) == 0:
+        return ["missing"]
+    first_line: str = lines[0]
+    if not first_line.startswith("Subject:"):
+        return ["missing"]
+
+    # The subject is what comes after "Subject:", without spaces around it.
+    subject: str = first_line.removeprefix("Subject:").strip()
+    if subject == "":
+        return ["empty"]
+    if len(subject) > 50:
+        return ["too long"]
+    return []
+
+
 if __name__ == "__main__":
     word: str = sys.argv[1]
 

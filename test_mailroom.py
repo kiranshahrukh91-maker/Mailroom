@@ -3,6 +3,7 @@ from datetime import date
 
 from mailroom import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
 from mailroom import count_joined_since, next_send_date
+from mailroom import check_subject
 
 
 def test_read_subscribers_returns_text() -> None:
@@ -88,5 +89,72 @@ def test_next_send_after_december_is_in_january_of_next_year() -> None:
 
     # Expected behaviour: what we want
     expected: date = date.fromisoformat("2027-01-04")
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+# Subject checks. The answers are the learner's: never change them to make a test pass.
+def test_check_subject_accepts_a_short_subject() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Subject: The Steep Club opens Monday\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: no problems
+    expected: list[str] = []
+
+    assert actual == expected, "expected no problems, got " + str(actual)
+
+
+def test_check_subject_accepts_exactly_50_characters() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Subject: Your Steep Club box ships on Monday with new teas.\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: 50 characters is allowed, so no problems
+    expected: list[str] = []
+
+    assert actual == expected, "expected no problems, got " + str(actual)
+
+
+def test_check_subject_flags_51_characters_as_too_long() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Subject: Your Steep Club box ships on Monday with fresh teas\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: one problem, too long
+    expected: list[str] = ["too long"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_subject_flags_an_empty_subject() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Subject:\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: one problem, empty
+    expected: list[str] = ["empty"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_subject_flags_a_subject_of_only_spaces_as_empty() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Subject:     \nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: one problem, empty
+    expected: list[str] = ["empty"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_subject_flags_a_missing_subject_line() -> None:
+    # Output: what the function gives us
+    issue_text: str = "Preview: Your monthly tea box.\n\nHi {{first_name}},"
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: one problem, missing
+    expected: list[str] = ["missing"]
 
     assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
