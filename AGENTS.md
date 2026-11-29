@@ -20,8 +20,8 @@ is a failure.
 
 ## Learner progress (update this as lessons are covered)
 
-**Covered so far: Chapter 13, lessons 13.1 to 13.7, plus the first parts of 13.8 and 13.11
-that the learner has already used in this project (listed below).**
+**Covered so far: Chapter 13, lessons 13.1 to 13.7, plus the first parts of 13.8, 13.9 and
+13.11 that the learner has already used in this project (listed below).**
 
 | Lesson | Concepts the learner knows |
 |---|---|
@@ -33,10 +33,11 @@ that the learner has already used in this project (listed below).**
 | 13.6 | `def`, typed parameters, `return`, `-> type`, pure functions, `assert` with a message |
 | 13.7 | lists, `len()`, dictionaries, `d["key"]`, `.get(key, default)`, dicts as records, `KeyError`, sorting with `key=`, `lambda`, `reverse=True` |
 | 13.8 (started) | `open("path")`, `file.read()`, `file.close()`, a file path relative to the project folder, `open` gives a connection (`file`) and `.read()` gives the contents (`text: str`), line breaks are `\n` characters stored in the file, `.splitlines()` |
+| 13.9 (started) | `from datetime import date, timedelta`; `date` is its own type and prints as year-month-day even when it looks like text; `date.fromisoformat("2026-03-10")`; `date(year, month, day)`; comparing dates with `>`, `>=`, `<`, `<=` (later is bigger, `>=` includes the same day); an impossible date gives `ValueError`; `.year`, `.month`, `.day` are `int`s; `date + 1` is a `TypeError`; `timedelta(days=3)` is a length of time, date minus/plus a timedelta gives a new date and handles month ends; `.weekday()` (0 is Monday); a `while` loop that moves forward one day until Monday; wrapping month 13 to January and adding 1 to the year; `date.today()` changes from day to day, so only the command line reads it and the logic gets the run date passed in |
 | 13.11 (started) | tests first: write the test, watch it fail, then write the code; `from mailroom import name`; each test keeps the output (`actual`) apart from the expected behaviour (`expected`) and compares them with `assert`; functions live in `mailroom.py`, checks live in `test.py` |
-| Learned along the way | defining a function vs calling it; indented lines under `def` run only when the function is called, and not at all after `return`; a parameter is a blank, the argument fills it; `return` hands a value back and `print` only shows it; `-> None` means nothing is returned; `"a" in line` checks whether one string is inside another; `NameError`; `RecursionError` (a function calling itself forever) |
+| Learned along the way | defining a function vs calling it; indented lines under `def` run only when the function is called, and not at all after `return`; a parameter is a blank, the argument fills it; `return` hands a value back and `print` only shows it; `-> None` means nothing is returned; `"a" in line` checks whether one string is inside another; `NameError`; `RecursionError` (a function calling itself forever); `.split(",")` gives a `list[str]` and every piece is a string; `+` joins two strings but adds two numbers; `!=`; `int | None` means a whole number or no value, `None` is not `0`, and `x is None` is a `True` / `False` question; `sys.argv` is the list of words typed on the command line, and an option's value is the next word (`position + 1`); a `while` loop may run 0 times when its first check is `False` |
 
-**Not yet covered (still new to the learner):** dates (13.9), reading error messages in depth
+**Not yet covered (still new to the learner):** the rest of dates (13.9), reading error messages in depth
 (13.10), the rest of the tests-first / TDG loop (13.11), judgment (13.12), and everything in
 later chapters: classes, `try` / `except`, f-strings, `with open(...)`,
 `if __name__ == "__main__":`, type aliases, and anything else not in the table above.
@@ -84,7 +85,10 @@ there until the learner answers.
 - No runtime dependencies yet. Keep it that way until the learner asks.
 
 ```powershell
-uv run python main.py     # run the program
+uv run python mailroom.py subscribers                              # all counts
+uv run python mailroom.py subscribers --since-days 30 --run-date 2026-11-20
+uv run python mailroom.py next-send --run-date 2026-11-20           # --run-date is optional
+uv run python test.py     # run the checks
 uv run pyright            # type check (must report 0 errors)
 uv add <package>          # add a dependency (ask the learner first)
 git status                # always look before committing
@@ -95,7 +99,11 @@ git status                # always look before committing
 ```
 MailRoom/
   AGENTS.md        this file
-  main.py          the program (single file for now; modules come in Chapter 14)
+  main.py          an early script that prints the subscribers file
+  mailroom.py      the functions, and the command line (subscribers, next-send)
+  test.py          the checks: uv run python test.py
+  Data/
+    subscribers.csv  the subscriber list (header line, then one subscriber per line)
   pyproject.toml   project metadata, dev tools, Pyright config
   .python-version  pinned Python version
   uv.lock          locked dependency versions (committed)
