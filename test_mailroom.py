@@ -5,7 +5,7 @@ from mailroom.subscribers import Subscriber, count_daily_drinkers, count_group, 
 from mailroom.subscribers import count_joined_since, next_send_date
 from mailroom.issue import Issue, issue_from_text, read_issue
 from mailroom.checks import check_subject, check_issue
-from mailroom.checks import check_sign_off
+from mailroom.checks import check_first_name, check_sign_off
 
 
 def test_read_subscribers_first_subscriber_is_ayesha() -> None:
@@ -188,6 +188,22 @@ def test_check_subject_flags_a_missing_subject_line() -> None:
 
     # Expected behaviour: one problem, missing
     expected: list[str] = ["missing"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+# Greeting check (rule 3). The case and its answer are the learner's: never change them to make a test pass.
+def test_check_first_name_flags_a_name_only_in_the_subject() -> None:
+    # Output: what the function gives us ({{first_name}} is in the subject, not in the greeting)
+    issue_text: str = "Subject: {{first_name}}, your box ships Monday\n"
+    issue_text += "Preview: Your monthly tea box.\n"
+    issue_text += "\n"
+    issue_text += "Hi there,\n"
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_first_name(issue)
+
+    # Expected behaviour: one problem, the greeting has no {{first_name}}
+    expected: list[str] = ["greeting has no {{first_name}}"]
 
     assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
 
