@@ -1,10 +1,10 @@
 # Mailroom tests: one test per behavior. Run them with: uv run pytest
 from datetime import date
 
-from mailroom import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
-from mailroom import count_joined_since, next_send_date
-from mailroom import check_subject, check_issue
-from mailroom import check_sign_off
+from mailroom.subscribers import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
+from mailroom.subscribers import count_joined_since, next_send_date
+from mailroom.checks import check_subject, check_issue
+from mailroom.checks import check_sign_off
 
 
 def test_read_subscribers_returns_text() -> None:

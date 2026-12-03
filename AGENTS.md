@@ -62,6 +62,11 @@ later chapters: classes, `try` / `except`, f-strings, `with open(...)`,
     the whole Traceback exactly as printed, then explain or fix.
 11. **The learner decides the test cases and their answers.** Never change an expected answer
     to make a test pass. If an answer looks wrong, stop and tell the learner.
+12. **One module per job.** Code lives in the package `src/mailroom/`, one module per job:
+    `subscribers.py` (subscribers and dates), `issue.py` (the issue file), `checks.py` (the
+    checks), `commands.py` (the commands). New code goes in the module whose job it is.
+13. **Only the commands module prints.** Every other module returns values; `commands.py` is the
+    only place that calls `print()` (or `sys.exit()`).
 
 ## PRIMM-AI+ (how we learn)
 
@@ -92,10 +97,10 @@ there until the learner answers.
 - No runtime dependencies yet. Keep it that way until the learner asks.
 
 ```powershell
-uv run python mailroom.py subscribers                              # all counts
-uv run python mailroom.py subscribers --since-days 30 --run-date 2026-11-20
-uv run python mailroom.py next-send --run-date 2026-11-20           # --run-date is optional
-uv run python mailroom.py check issues/issue-01.md                 # problems + exit 1, or OK + exit 0
+uv run mailroom subscribers                              # all counts
+uv run mailroom subscribers --since-days 30 --run-date 2026-11-20
+uv run mailroom next-send --run-date 2026-11-20           # --run-date is optional
+uv run mailroom check issues/issue-01.md                 # problems + exit 1, or OK + exit 0
 uv run pytest             # run the tests (add -v to see each test's name)
 uv run pyright            # type check (must report 0 errors)
 uv add <package>          # add a dependency (ask the learner first)
@@ -107,8 +112,13 @@ git status                # always look before committing
 ```
 MailRoom/
   AGENTS.md        this file
-  main.py          an early script that prints the subscribers file
-  mailroom.py      the functions, and the command line (subscribers, next-send, check)
+  src/
+    mailroom/        the package (one module per job)
+      __init__.py      marks the folder as a package
+      subscribers.py   subscribers and dates
+      issue.py         reading the issue file
+      checks.py        the checks every issue must pass
+      commands.py      main(): the commands after "uv run mailroom" (the only module that prints)
   test_mailroom.py the tests, one per behavior: uv run pytest
   Data/
     subscribers.csv  the subscriber list (header line, then one subscriber per line)
@@ -116,7 +126,7 @@ MailRoom/
     EMAIL-RULES.md   the rules every issue must follow
   issues/
     issue-01.md      the first newsletter issue
-  pyproject.toml   project metadata, dev tools, Pyright config
+  pyproject.toml   project metadata, the "mailroom" command, dev tools, Pyright config
   .python-version  pinned Python version
   uv.lock          locked dependency versions (committed)
 ```

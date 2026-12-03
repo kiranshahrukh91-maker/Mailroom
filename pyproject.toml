@@ -5,6 +5,13 @@ description = "A small newsletter tool, built while learning Python fundamentals
 requires-python = ">=3.14"
 dependencies = []
 
+[project.scripts]
+mailroom = "mailroom.commands:main"  # "uv run mailroom" calls main() in src/mailroom/commands.py
+
+[build-system]
+requires = ["uv_build>=0.11.13,<0.12"]
+build-backend = "uv_build"
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.414",
