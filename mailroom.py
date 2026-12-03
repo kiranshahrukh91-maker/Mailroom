@@ -4,7 +4,7 @@ from datetime import date, timedelta
 
 
 def read_subscribers() -> str:
-    file = open("Data/subscribers.csv")
+    file = open("Data/subscribers.csv", encoding="utf-8")
     text: str = file.read()
     file.close()
     return text
@@ -229,7 +229,7 @@ if __name__ == "__main__":
 
     if word == "check":
         path: str = sys.argv[2]  # the issue file, e.g. issues/issue-01.md
-        file = open(path)
+        file = open(path, encoding="utf-8")  # issue files are saved as UTF-8
         issue_text: str = file.read()
         file.close()
 

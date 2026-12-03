@@ -128,6 +128,28 @@ def test_check_subject_flags_51_characters_as_too_long() -> None:
     assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
 
 
+def test_check_subject_counts_an_emoji_subject_of_50_as_fine() -> None:
+    # Output: what the function gives us (👍🏾 counts as 2, so len() gives 50)
+    issue_text: str = "Subject: 👍🏾 Thanks for joining! Your first box ships Monday\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: 50 characters is allowed, so no problems
+    expected: list[str] = []
+
+    assert actual == expected, "expected no problems, got " + str(actual)
+
+
+def test_check_subject_counts_an_emoji_subject_of_51_as_too_long() -> None:
+    # Output: what the function gives us (👍🏾 counts as 2, so len() gives 51, even though it looks like 50)
+    issue_text: str = "Subject: 👍🏾 Thanks for joining! Your first box ships Monday.\nPreview: Your monthly tea box."
+    actual: list[str] = check_subject(issue_text)
+
+    # Expected behaviour: one problem, too long
+    expected: list[str] = ["too long"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
 def test_check_subject_flags_an_empty_subject() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject:\nPreview: Your monthly tea box."
@@ -164,7 +186,7 @@ def test_check_subject_flags_a_missing_subject_line() -> None:
 # Whole-issue checks. The cases and their answers are the learner's: never change them to make a test pass.
 def test_check_issue_finds_no_problems_in_issue_01() -> None:
     # Output: what the function gives us
-    file = open("issues/issue-01.md")
+    file = open("issues/issue-01.md", encoding="utf-8")
     issue_text: str = file.read()
     file.close()
     actual: list[str] = check_issue(issue_text)

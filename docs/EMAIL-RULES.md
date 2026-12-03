@@ -10,6 +10,20 @@ An issue file must:
    - a line that starts `You're getting this because`
    - a line that contains `Unsubscribe: {{unsubscribe_url}}`
 
+## Counting characters (rules 1 and 2)
+
+Lengths are counted the way Python's `len()` counts them, not the way they look.
+Some emojis count as more than one character:
+
+| Text | Characters |
+|---|---|
+| `👍` | 1 |
+| `👍🏾` (thumbs up with a skin tone) | 2 |
+| `👍🏾 Thanks for joining` | 21 |
+
+So a subject with emojis can reach the 50-character limit sooner than it looks.
+Issue files are saved and read as UTF-8.
+
 ## The sign-off (rule 5)
 
 A sign-off is exactly two lines:
