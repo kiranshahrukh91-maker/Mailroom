@@ -140,6 +140,47 @@ def check_footer(issue_text: str) -> list[str]:
     return ["footer missing or not at the end"]
 
 
+def check_sign_off(issue_text: str) -> list[str]:
+    # Rule 5: a two-line sign-off before the footer. See docs/EMAIL-RULES.md.
+    lines: list[str] = issue_text.splitlines()
+
+    # Where does the footer start? With no footer, the sign-off is at the very end.
+    has_footer: bool = len(check_footer(issue_text)) == 0
+    footer_start: int = len(lines)
+    if has_footer:
+        footer_start = len(lines) - 2
+
+    # The name is the line just above the footer, or one line higher
+    # when there is a blank line between the name and the footer.
+    name_position: int = footer_start - 1
+    blank_after: bool = True
+    if has_footer:
+        if name_position >= 0 and lines[name_position].strip() == "":
+            name_position = name_position - 1
+        else:
+            blank_after = False
+
+    # The sign-off needs two lines of text: the closing line, then the name.
+    closing_position: int = name_position - 1
+    if closing_position < 0:
+        return ["sign-off missing"]
+    closing: str = lines[closing_position].strip()
+    name: str = lines[name_position].strip()
+    if closing == "" or name == "":
+        return ["sign-off missing"]  # when it is missing, nothing else is reported
+
+    problems: list[str] = []
+    if closing[len(closing) - 1] != ",":  # the last character of the closing line
+        problems = problems + ["sign-off has no comma"]
+    if name[len(name) - 1] == ",":  # the last character of the name line
+        problems = problems + ["sign-off name ends with a comma"]
+    if closing_position == 0 or lines[closing_position - 1].strip() != "":
+        problems = problems + ["sign-off needs a blank line before it"]
+    if not blank_after:
+        problems = problems + ["sign-off needs a blank line after it"]
+    return problems
+
+
 def check_issue(issue_text: str) -> list[str]:
     # Run every rule and collect all their problems in one list.
     problems: list[str] = []
@@ -152,6 +193,7 @@ def check_issue(issue_text: str) -> list[str]:
     problems = problems + check_first_name(issue_text)
     problems = problems + check_link(issue_text)
     problems = problems + check_footer(issue_text)
+    problems = problems + check_sign_off(issue_text)
     return problems
 
 

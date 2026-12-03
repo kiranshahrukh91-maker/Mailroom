@@ -9,3 +9,42 @@ An issue file must:
 5. End with a sign-off, then this two-line footer as plain text:
    - a line that starts `You're getting this because`
    - a line that contains `Unsubscribe: {{unsubscribe_url}}`
+
+## The sign-off (rule 5)
+
+A sign-off is exactly two lines:
+
+```
+
+Steep well,
+The Kettlebird Tea team
+
+```
+
+- The first line ends with a comma.
+- The second line is the name, and it does not end with a comma.
+- There is a blank line before the sign-off.
+- There is a blank line between the sign-off and the footer.
+- A line with only spaces counts as blank.
+
+Where the check looks:
+
+- If the footer is there and the line just above it is blank, the sign-off is the
+  two lines above that blank line.
+- If the footer is there but the line just above it is not blank, the sign-off is
+  the two lines just above the footer (and the blank line after it is missing).
+- If the footer is missing, the sign-off is the last two lines of the file, and
+  nothing has to come after it. The missing footer is its own, separate problem.
+
+Any text in those two lines counts as a sign-off and is checked. The problems:
+
+| What is wrong | Message |
+|---|---|
+| One of the two sign-off lines is blank | `sign-off missing` |
+| The first line does not end with a comma | `sign-off has no comma` |
+| The name line ends with a comma | `sign-off name ends with a comma` |
+| No blank line before the sign-off | `sign-off needs a blank line before it` |
+| No blank line between the sign-off and the footer | `sign-off needs a blank line after it` |
+
+When the sign-off is missing, only `sign-off missing` is reported. Otherwise every
+problem found is reported.

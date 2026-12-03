@@ -4,6 +4,7 @@ from datetime import date
 from mailroom import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
 from mailroom import count_joined_since, next_send_date
 from mailroom import check_subject, check_issue
+from mailroom import check_sign_off
 
 
 def test_read_subscribers_returns_text() -> None:
@@ -311,3 +312,91 @@ def test_check_issue_flags_two_links_on_the_same_line() -> None:
     expected: int = 1
 
     assert len(actual) == expected, "expected 1 problem, got " + str(actual)
+
+
+# Sign-off checks. The cases and their answers are the learner's: never change them to make a test pass.
+def test_check_sign_off_accepts_a_correct_sign_off() -> None:
+    # Output: what the function gives us (blank line, sign-off, blank line, footer)
+    issue_text: str = "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_sign_off(issue_text)
+
+    # Expected behaviour: no problems
+    expected: list[str] = []
+
+    assert actual == expected, "expected no problems, got " + str(actual)
+
+
+def test_check_sign_off_flags_a_first_line_with_no_comma() -> None:
+    # Output: what the function gives us ("Steep well" has no comma)
+    issue_text: str = "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "Steep well\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_sign_off(issue_text)
+
+    # Expected behaviour: one problem
+    expected: list[str] = ["sign-off has no comma"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_sign_off_flags_a_footer_straight_after_the_name() -> None:
+    # Output: what the function gives us (no blank line between the name and the footer)
+    issue_text: str = "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "Steep well,\n"
+    issue_text += "The Kettlebird Tea team\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_sign_off(issue_text)
+
+    # Expected behaviour: one problem
+    expected: list[str] = ["sign-off needs a blank line after it"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_sign_off_reports_every_problem_in_order() -> None:
+    # Output: what the function gives us (no comma, name ends with a comma, no blank lines anywhere)
+    issue_text: str = "Happy brewing!\n"
+    issue_text += "Steep well\n"
+    issue_text += "The Kettlebird Tea team,\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_sign_off(issue_text)
+
+    # Expected behaviour: four problems, in this order
+    expected: list[str] = [
+        "sign-off has no comma",
+        "sign-off name ends with a comma",
+        "sign-off needs a blank line before it",
+        "sign-off needs a blank line after it",
+    ]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_check_sign_off_reports_only_missing_when_a_sign_off_line_is_blank() -> None:
+    # Output: what the function gives us (the first sign-off line has only spaces, the name ends with a comma)
+    issue_text: str = "On Monday, The Steep Club opens.\n"
+    issue_text += "\n"
+    issue_text += "     \n"
+    issue_text += "The Kettlebird Tea team,\n"
+    issue_text += "\n"
+    issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    actual: list[str] = check_sign_off(issue_text)
+
+    # Expected behaviour: only "sign-off missing", nothing else
+    expected: list[str] = ["sign-off missing"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
