@@ -1,27 +1,28 @@
 # Mailroom tests: one test per behavior. Run them with: uv run pytest
 from datetime import date
 
-from mailroom.subscribers import count_daily_drinkers, count_group, count_subscribers, output_is_string, read_subscribers
+from mailroom.subscribers import Subscriber, count_daily_drinkers, count_group, count_subscribers, read_subscribers
 from mailroom.subscribers import count_joined_since, next_send_date
+from mailroom.issue import Issue, issue_from_text, read_issue
 from mailroom.checks import check_subject, check_issue
 from mailroom.checks import check_sign_off
 
 
-def test_read_subscribers_returns_text() -> None:
+def test_read_subscribers_first_subscriber_is_ayesha() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
-    actual: bool = output_is_string(text)
+    subscribers: list[Subscriber] = read_subscribers()
+    actual: str = subscribers[0].first_name
 
-    # Expected behaviour: what we want
-    expected: bool = True
+    # Expected behaviour: the first row after the header is Ayesha
+    expected: str = "Ayesha"
 
-    assert actual == expected, "read_subscribers() must return a str"
+    assert actual == expected, "expected " + expected + ", got " + actual
 
 
 def test_count_subscribers_skips_the_header_line() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
-    actual: int = count_subscribers(text)
+    subscribers: list[Subscriber] = read_subscribers()
+    actual: int = count_subscribers(subscribers)
 
     # Expected behaviour: 25 lines in the file, minus the header
     expected: int = 24
@@ -31,8 +32,8 @@ def test_count_subscribers_skips_the_header_line() -> None:
 
 def test_count_daily_drinkers_counts_only_that_group() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
-    actual: int = count_daily_drinkers(text)
+    subscribers: list[Subscriber] = read_subscribers()
+    actual: int = count_daily_drinkers(subscribers)
 
     # Expected behaviour: what we want
     expected: int = 8
@@ -42,8 +43,8 @@ def test_count_daily_drinkers_counts_only_that_group() -> None:
 
 def test_count_group_counts_tea_curious() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
-    actual: int = count_group(text, "tea-curious")
+    subscribers: list[Subscriber] = read_subscribers()
+    actual: int = count_group(subscribers, "tea-curious")
 
     # Expected behaviour: what we want
     expected: int = 8
@@ -53,8 +54,8 @@ def test_count_group_counts_tea_curious() -> None:
 
 def test_count_group_counts_gift_buyers() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
-    actual: int = count_group(text, "gift-buyers")
+    subscribers: list[Subscriber] = read_subscribers()
+    actual: int = count_group(subscribers, "gift-buyers")
 
     # Expected behaviour: what we want
     expected: int = 8
@@ -64,9 +65,9 @@ def test_count_group_counts_gift_buyers() -> None:
 
 def test_count_joined_since_counts_the_last_30_days_including_the_first_day() -> None:
     # Output: what the function gives us
-    text: str = read_subscribers()
+    subscribers: list[Subscriber] = read_subscribers()
     run_date: date = date.fromisoformat("2026-11-20")
-    actual: int = count_joined_since(text, run_date, 30)
+    actual: int = count_joined_since(subscribers, run_date, 30)
 
     # Expected behaviour: what we want (someone who joined on 2026-10-21 counts)
     expected: int = 7
@@ -98,7 +99,8 @@ def test_next_send_after_december_is_in_january_of_next_year() -> None:
 def test_check_subject_accepts_a_short_subject() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject: The Steep Club opens Monday\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: no problems
     expected: list[str] = []
@@ -109,7 +111,8 @@ def test_check_subject_accepts_a_short_subject() -> None:
 def test_check_subject_accepts_exactly_50_characters() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject: Your Steep Club box ships on Monday with new teas.\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: 50 characters is allowed, so no problems
     expected: list[str] = []
@@ -120,7 +123,8 @@ def test_check_subject_accepts_exactly_50_characters() -> None:
 def test_check_subject_flags_51_characters_as_too_long() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject: Your Steep Club box ships on Monday with fresh teas\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: one problem, too long
     expected: list[str] = ["too long"]
@@ -131,7 +135,8 @@ def test_check_subject_flags_51_characters_as_too_long() -> None:
 def test_check_subject_counts_an_emoji_subject_of_50_as_fine() -> None:
     # Output: what the function gives us (👍🏾 counts as 2, so len() gives 50)
     issue_text: str = "Subject: 👍🏾 Thanks for joining! Your first box ships Monday\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: 50 characters is allowed, so no problems
     expected: list[str] = []
@@ -142,7 +147,8 @@ def test_check_subject_counts_an_emoji_subject_of_50_as_fine() -> None:
 def test_check_subject_counts_an_emoji_subject_of_51_as_too_long() -> None:
     # Output: what the function gives us (👍🏾 counts as 2, so len() gives 51, even though it looks like 50)
     issue_text: str = "Subject: 👍🏾 Thanks for joining! Your first box ships Monday.\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: one problem, too long
     expected: list[str] = ["too long"]
@@ -153,7 +159,8 @@ def test_check_subject_counts_an_emoji_subject_of_51_as_too_long() -> None:
 def test_check_subject_flags_an_empty_subject() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject:\nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: one problem, empty
     expected: list[str] = ["empty"]
@@ -164,7 +171,8 @@ def test_check_subject_flags_an_empty_subject() -> None:
 def test_check_subject_flags_a_subject_of_only_spaces_as_empty() -> None:
     # Output: what the function gives us
     issue_text: str = "Subject:     \nPreview: Your monthly tea box."
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: one problem, empty
     expected: list[str] = ["empty"]
@@ -175,7 +183,8 @@ def test_check_subject_flags_a_subject_of_only_spaces_as_empty() -> None:
 def test_check_subject_flags_a_missing_subject_line() -> None:
     # Output: what the function gives us
     issue_text: str = "Preview: Your monthly tea box.\n\nHi {{first_name}},"
-    actual: list[str] = check_subject(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_subject(issue)
 
     # Expected behaviour: one problem, missing
     expected: list[str] = ["missing"]
@@ -186,10 +195,8 @@ def test_check_subject_flags_a_missing_subject_line() -> None:
 # Whole-issue checks. The cases and their answers are the learner's: never change them to make a test pass.
 def test_check_issue_finds_no_problems_in_issue_01() -> None:
     # Output: what the function gives us
-    file = open("issues/issue-01.md", encoding="utf-8")
-    issue_text: str = file.read()
-    file.close()
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = read_issue("issues/issue-01.md")
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: no problems
     expected: int = 0
@@ -213,7 +220,8 @@ def test_check_issue_flags_a_91_character_preview() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: one problem
     expected: int = 1
@@ -237,7 +245,8 @@ def test_check_issue_flags_a_missing_first_name() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: one problem
     expected: int = 1
@@ -262,7 +271,8 @@ def test_check_issue_flags_two_links_even_when_one_starts_http() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: one problem
     expected: int = 1
@@ -281,7 +291,8 @@ def test_check_issue_flags_no_footer_and_no_greeting_as_two_problems() -> None:
     issue_text += "\n"
     issue_text += "Steep well,\n"
     issue_text += "The Kettlebird Tea team\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: two problems
     expected: int = 2
@@ -304,7 +315,8 @@ def test_check_issue_flags_a_footer_that_is_not_at_the_end() -> None:
     issue_text += "\n"
     issue_text += "Steep well,\n"
     issue_text += "The Kettlebird Tea team\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: one problem
     expected: int = 1
@@ -328,7 +340,8 @@ def test_check_issue_flags_two_links_on_the_same_line() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_issue(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_issue(issue)
 
     # Expected behaviour: one problem
     expected: int = 1
@@ -346,7 +359,8 @@ def test_check_sign_off_accepts_a_correct_sign_off() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_sign_off(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_sign_off(issue)
 
     # Expected behaviour: no problems
     expected: list[str] = []
@@ -363,7 +377,8 @@ def test_check_sign_off_flags_a_first_line_with_no_comma() -> None:
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_sign_off(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_sign_off(issue)
 
     # Expected behaviour: one problem
     expected: list[str] = ["sign-off has no comma"]
@@ -379,7 +394,8 @@ def test_check_sign_off_flags_a_footer_straight_after_the_name() -> None:
     issue_text += "The Kettlebird Tea team\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_sign_off(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_sign_off(issue)
 
     # Expected behaviour: one problem
     expected: list[str] = ["sign-off needs a blank line after it"]
@@ -394,7 +410,8 @@ def test_check_sign_off_reports_every_problem_in_order() -> None:
     issue_text += "The Kettlebird Tea team,\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_sign_off(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_sign_off(issue)
 
     # Expected behaviour: four problems, in this order
     expected: list[str] = [
@@ -416,9 +433,39 @@ def test_check_sign_off_reports_only_missing_when_a_sign_off_line_is_blank() -> 
     issue_text += "\n"
     issue_text += "You're getting this because you joined the Kettlebird Tea waitlist.\n"
     issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
-    actual: list[str] = check_sign_off(issue_text)
+    issue: Issue = issue_from_text(issue_text)
+    actual: list[str] = check_sign_off(issue)
 
     # Expected behaviour: only "sign-off missing", nothing else
     expected: list[str] = ["sign-off missing"]
 
     assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+# Issue parts. The cases and their answers are the learner's: never change them to make a test pass.
+def test_issue_01_has_one_link_to_the_steep_club() -> None:
+    # Output: what the function gives us
+    issue: Issue = read_issue("issues/issue-01.md")
+    actual: list[str] = issue.links
+
+    # Expected behaviour: one link, the Steep Club page
+    expected: list[str] = ["https://kettlebird.example/steep-club"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_personalize_puts_in_the_name_and_leaves_unsubscribe_url() -> None:
+    # Output: what the method gives us
+    issue_text: str = "Subject: The Steep Club opens Monday\n"
+    issue_text += "Preview: Your monthly tea box.\n"
+    issue_text += "\n"
+    issue_text += "Hi {{first_name}},\n"
+    issue_text += "\n"
+    issue_text += "Unsubscribe: {{unsubscribe_url}}\n"
+    issue: Issue = issue_from_text(issue_text)
+    actual: str = issue.personalize("Ayesha")
+
+    # Expected behaviour: the body, with Ayesha in place of {{first_name}} and {{unsubscribe_url}} left as it is
+    expected: str = "\nHi Ayesha,\n\nUnsubscribe: {{unsubscribe_url}}\n"
+
+    assert actual == expected, "expected " + expected + ", got " + actual

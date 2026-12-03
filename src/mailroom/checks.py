@@ -1,18 +1,12 @@
 # Mailroom: the checks every issue must pass. See docs/EMAIL-RULES.md.
+from mailroom.issue import Issue
 
 
-def check_subject(issue_text: str) -> list[str]:
-    lines: list[str] = issue_text.splitlines()
-
+def check_subject(issue: Issue) -> list[str]:
     # Rule 1: the issue must start with a "Subject:" line.
-    if len(lines) == 0:
+    subject: str | None = issue.subject
+    if subject is None:
         return ["missing"]
-    first_line: str = lines[0]
-    if not first_line.startswith("Subject:"):
-        return ["missing"]
-
-    # The subject is what comes after "Subject:", without spaces around it.
-    subject: str = first_line.removeprefix("Subject:").strip()
     if subject == "":
         return ["empty"]
     if len(subject) > 50:
@@ -20,18 +14,11 @@ def check_subject(issue_text: str) -> list[str]:
     return []
 
 
-def check_preview(issue_text: str) -> list[str]:
-    lines: list[str] = issue_text.splitlines()
-
+def check_preview(issue: Issue) -> list[str]:
     # Rule 2: the second line must be a "Preview:" line.
-    if len(lines) < 2:
+    preview: str | None = issue.preview
+    if preview is None:
         return ["preview missing"]
-    second_line: str = lines[1]
-    if not second_line.startswith("Preview:"):
-        return ["preview missing"]
-
-    # The preview is what comes after "Preview:", without spaces around it.
-    preview: str = second_line.removeprefix("Preview:").strip()
     if preview == "":
         return ["preview empty"]
     if len(preview) > 90:
@@ -39,23 +26,16 @@ def check_preview(issue_text: str) -> list[str]:
     return []
 
 
-def check_first_name(issue_text: str) -> list[str]:
+def check_first_name(issue: Issue) -> list[str]:
     # Rule 3: greet the reader with {{first_name}}.
-    if "{{first_name}}" in issue_text:
+    if "{{first_name}}" in issue.body:
         return []
     return ["greeting has no {{first_name}}"]
 
 
-def check_link(issue_text: str) -> list[str]:
-    # Rule 4: exactly one link like [Button text](https://...).
-    # "](http" is in both https:// and http:// links, so both count.
-    # Cutting a line at every "](http" gives one more piece than it has links.
-    lines: list[str] = issue_text.splitlines()
-    link_count: int = 0
-    for line in lines:
-        pieces: list[str] = line.split("](http")
-        link_count += len(pieces) - 1
-
+def check_link(issue: Issue) -> list[str]:
+    # Rule 4: exactly one link like [Button text](https://...). Every link counts.
+    link_count: int = len(issue.links)
     if link_count == 0:
         return ["no link"]
     if link_count > 1:
@@ -63,10 +43,10 @@ def check_link(issue_text: str) -> list[str]:
     return []
 
 
-def check_footer(issue_text: str) -> list[str]:
+def check_footer(issue: Issue) -> list[str]:
     # Rule 5: the issue must END with the two footer lines.
     # Missing, or anywhere but the last two lines, is one problem.
-    lines: list[str] = issue_text.splitlines()
+    lines: list[str] = issue.body.splitlines()
     if len(lines) < 2:
         return ["footer missing or not at the end"]
 
@@ -77,12 +57,12 @@ def check_footer(issue_text: str) -> list[str]:
     return ["footer missing or not at the end"]
 
 
-def check_sign_off(issue_text: str) -> list[str]:
+def check_sign_off(issue: Issue) -> list[str]:
     # Rule 5: a two-line sign-off before the footer. See docs/EMAIL-RULES.md.
-    lines: list[str] = issue_text.splitlines()
+    lines: list[str] = issue.body.splitlines()
 
     # Where does the footer start? With no footer, the sign-off is at the very end.
-    has_footer: bool = len(check_footer(issue_text)) == 0
+    has_footer: bool = len(check_footer(issue)) == 0
     footer_start: int = len(lines)
     if has_footer:
         footer_start = len(lines) - 2
@@ -118,17 +98,17 @@ def check_sign_off(issue_text: str) -> list[str]:
     return problems
 
 
-def check_issue(issue_text: str) -> list[str]:
+def check_issue(issue: Issue) -> list[str]:
     # Run every rule and collect all their problems in one list.
     problems: list[str] = []
 
     # check_subject says only "missing", "empty" or "too long", so add which rule it is.
-    for problem in check_subject(issue_text):
+    for problem in check_subject(issue):
         problems = problems + ["subject " + problem]
 
-    problems = problems + check_preview(issue_text)
-    problems = problems + check_first_name(issue_text)
-    problems = problems + check_link(issue_text)
-    problems = problems + check_footer(issue_text)
-    problems = problems + check_sign_off(issue_text)
+    problems = problems + check_preview(issue)
+    problems = problems + check_first_name(issue)
+    problems = problems + check_link(issue)
+    problems = problems + check_footer(issue)
+    problems = problems + check_sign_off(issue)
     return problems

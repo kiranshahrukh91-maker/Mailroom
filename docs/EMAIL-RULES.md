@@ -10,6 +10,20 @@ An issue file must:
    - a line that starts `You're getting this because`
    - a line that contains `Unsubscribe: {{unsubscribe_url}}`
 
+## The parts of an issue
+
+Mailroom splits an issue file into these parts:
+
+| Part | What it holds |
+|---|---|
+| subject | The text after `Subject:` on the **first** line, spaces trimmed. `""` if nothing follows `Subject:`. `None` if the first line does not start with `Subject:`. |
+| preview | The text after `Preview:` on the **second** line, spaces trimmed. `""` if nothing follows `Preview:`. `None` if the second line does not start with `Preview:`. |
+| body | Every other line, down to the end of the file: greeting, text, link, sign-off and footer. |
+| links | The web address of every link `[Button text](https://...)` in the body, in order. Every link counts. |
+
+`personalize(first_name)` gives back the body with the name in place of every
+`{{first_name}}`. Every other placeholder, such as `{{unsubscribe_url}}`, stays as it is.
+
 ## Counting characters (rules 1 and 2)
 
 Lengths are counted the way Python's `len()` counts them, not the way they look.

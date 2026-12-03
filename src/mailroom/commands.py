@@ -3,8 +3,8 @@ import sys
 from datetime import date
 
 from mailroom.checks import check_issue
-from mailroom.issue import read_issue
-from mailroom.subscribers import count_daily_drinkers, count_group, count_joined_since, count_subscribers
+from mailroom.issue import Issue, read_issue
+from mailroom.subscribers import Subscriber, count_daily_drinkers, count_group, count_joined_since, count_subscribers
 from mailroom.subscribers import next_send_date, read_subscribers
 
 
@@ -25,14 +25,14 @@ def main() -> None:
         position += 1
 
     if word == "subscribers":
-        text: str = read_subscribers()
+        subscribers: list[Subscriber] = read_subscribers()
         if since_days is None:
-            print("Total subscribers:", count_subscribers(text))
-            print("Daily drinkers:", count_daily_drinkers(text))
-            print("Tea curious:", count_group(text, "tea-curious"))
-            print("Gift buyers:", count_group(text, "gift-buyers"))
+            print("Total subscribers:", count_subscribers(subscribers))
+            print("Daily drinkers:", count_daily_drinkers(subscribers))
+            print("Tea curious:", count_group(subscribers, "tea-curious"))
+            print("Gift buyers:", count_group(subscribers, "gift-buyers"))
         else:
-            recent: int = count_joined_since(text, run_date, since_days)
+            recent: int = count_joined_since(subscribers, run_date, since_days)
             print("Joined in the last", since_days, "days:", recent)
 
     if word == "next-send":
@@ -40,9 +40,9 @@ def main() -> None:
 
     if word == "check":
         path: str = sys.argv[2]  # the issue file, e.g. issues/issue-01.md
-        issue_text: str = read_issue(path)
+        issue: Issue = read_issue(path)
 
-        problems: list[str] = check_issue(issue_text)
+        problems: list[str] = check_issue(issue)
         if len(problems) == 0:
             print("OK")
             sys.exit(0)  # 0 means "all good"

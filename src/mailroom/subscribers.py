@@ -1,52 +1,61 @@
 # Mailroom: subscribers and dates.
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 
-def read_subscribers() -> str:
+@dataclass
+class Subscriber:
+    # One subscriber: one line of Data/subscribers.csv, with a name for each column.
+    first_name: str
+    last_name: str
+    email: str
+    group: str
+    joined_on: date
+    consent: str
+
+
+def read_subscribers() -> list[Subscriber]:
     file = open("Data/subscribers.csv", encoding="utf-8")
     text: str = file.read()
     file.close()
-    return text
 
-
-def output_is_string(text: str) -> bool:
-    return type(text) == str
-
-
-def count_subscribers(text: str) -> int:
     lines: list[str] = text.splitlines()
-    return len(lines) - 1  # the first line is the header, not a subscriber
+    subscribers: list[Subscriber] = []
+    position: int = 1  # line 0 is the header, not a subscriber
+    while position < len(lines):
+        parts: list[str] = lines[position].split(",")
+        subscriber: Subscriber = Subscriber(parts[0], parts[1], parts[2], parts[3], date.fromisoformat(parts[4]), parts[5])
+        subscribers = subscribers + [subscriber]
+        position += 1
+    return subscribers
 
 
-def count_daily_drinkers(text: str) -> int:
-    lines: list[str] = text.splitlines()
+def count_subscribers(subscribers: list[Subscriber]) -> int:
+    return len(subscribers)
+
+
+def count_daily_drinkers(subscribers: list[Subscriber]) -> int:
     count: int = 0
-    for line in lines:
-        if "daily-drinkers" in line:
+    for subscriber in subscribers:
+        if subscriber.group == "daily-drinkers":
             count += 1
     return count
 
 
-def count_group(text: str, group: str) -> int:
-    lines: list[str] = text.splitlines()
+def count_group(subscribers: list[Subscriber], group: str) -> int:
     count: int = 0
-    for line in lines:
-        if group in line:
+    for subscriber in subscribers:
+        if subscriber.group == group:
             count += 1
     return count
 
 
-def count_joined_since(text: str, run_date: date, days: int) -> int:
+def count_joined_since(subscribers: list[Subscriber], run_date: date, days: int) -> int:
     start: date = run_date - timedelta(days=days)
-    lines: list[str] = text.splitlines()
-    header: str = lines[0]
     count: int = 0
-    for line in lines:
-        if line != header:
-            parts: list[str] = line.split(",")
-            joined: date = date.fromisoformat(parts[4])  # joined_on is the 5th column
-            if joined >= start and joined <= run_date:
-                count += 1
+    for subscriber in subscribers:
+        if subscriber.joined_on >= start and subscriber.joined_on <= run_date:
+            count += 1
     return count
 
 
