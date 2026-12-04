@@ -3,6 +3,7 @@ from datetime import date
 
 from mailroom.subscribers import Subscriber, count_daily_drinkers, count_group, count_subscribers, read_subscribers
 from mailroom.subscribers import count_joined_since, next_send_date
+from mailroom.subscribers import import_signups, signups_from_text
 from mailroom.issue import Issue, issue_from_text, read_issue
 from mailroom.checks import check_subject, check_issue
 from mailroom.checks import check_first_name, check_sign_off
@@ -485,3 +486,61 @@ def test_personalize_puts_in_the_name_and_leaves_unsubscribe_url() -> None:
     expected: str = "\nHi Ayesha,\n\nUnsubscribe: {{unsubscribe_url}}\n"
 
     assert actual == expected, "expected " + expected + ", got " + actual
+
+
+def test_import_signups_gives_one_line_per_row_of_new_signups() -> None:
+    # Output: what the function gives us
+    actual: list[str] = import_signups("Data/new-signups.csv", date(2026, 12, 4))
+
+    # Expected behaviour: one line per row, in file order (see docs/SIGNUP-RULES.md)
+    expected: list[str] = [
+        "Maria Lopez: accepted",
+        "Omar Farooq: rejected - email is not a valid email address",
+        "Lena Weber: rejected - consent is empty",
+        "Kofi Mensah: rejected - group must be tea-curious, gift-buyers or daily-drinkers",
+        "Hana Sato: rejected - joined_on must be a real date written YYYY-MM-DD",
+        "Sara Ali: accepted",
+        "Tom Lee: rejected - joined_on is after the run date",
+        "Ines Costa: accepted",
+    ]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_import_accepts_a_join_date_on_the_run_date() -> None:
+    # Output: what the function gives us (Tom joined on the run date itself)
+    text: str = "first_name,last_name,email,group,joined_on,consent\n"
+    text += "Tom,Lee,tom.lee@example.com,daily-drinkers,2027-01-15,waitlist form\n"
+    actual: list[str] = signups_from_text(text, date(2027, 1, 15))
+
+    # Expected behaviour: the same day as the run date is fine
+    expected: list[str] = ["Tom Lee: accepted"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_import_rejects_consent_of_only_spaces_as_empty() -> None:
+    # Output: what the function gives us (consent is one space)
+    text: str = "first_name,last_name,email,group,joined_on,consent\n"
+    text += "Lena,Weber,lena.weber@example.com,daily-drinkers,2026-11-04, \n"
+    actual: list[str] = signups_from_text(text, date(2026, 12, 4))
+
+    # Expected behaviour: only spaces counts as empty
+    expected: list[str] = ["Lena Weber: rejected - consent is empty"]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)
+
+
+def test_import_reports_two_problems_in_column_order() -> None:
+    # Output: what the function gives us (no email and a wrong group)
+    text: str = "first_name,last_name,email,group,joined_on,consent\n"
+    text += "Omar,Farooq,,Gift Buyers,2026-11-03,waitlist form\n"
+    actual: list[str] = signups_from_text(text, date(2026, 12, 4))
+
+    # Expected behaviour: one line per broken rule, email before group
+    expected: list[str] = [
+        "Omar Farooq: rejected - email is not a valid email address",
+        "Omar Farooq: rejected - group must be tea-curious, gift-buyers or daily-drinkers",
+    ]
+
+    assert actual == expected, "expected " + str(expected) + ", got " + str(actual)

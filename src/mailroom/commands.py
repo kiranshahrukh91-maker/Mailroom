@@ -5,7 +5,7 @@ from datetime import date
 from mailroom.checks import check_issue
 from mailroom.issue import Issue, read_issue
 from mailroom.subscribers import Subscriber, count_daily_drinkers, count_group, count_joined_since, count_subscribers
-from mailroom.subscribers import next_send_date, read_subscribers
+from mailroom.subscribers import import_signups, next_send_date, read_subscribers
 
 
 def main() -> None:
@@ -49,3 +49,8 @@ def main() -> None:
         for problem in problems:
             print(problem)
         sys.exit(1)  # anything but 0 means "something is wrong"
+
+    if word == "import":
+        signups_path: str = sys.argv[2]  # the sign-ups file, e.g. Data/new-signups.csv
+        for result in import_signups(signups_path, run_date):
+            print(result)
